@@ -1,0 +1,10 @@
+# Static site (plain HTML/JS, no framework or package manager) living in a subfolder.
+# There is no build step: Netlify installs the function's dependency, publishes the folder as-is and bundles the function.
+[build]
+  command = ""
+  publish = "recomp-tracker(AI ID)"
+  functions = "recomp-tracker(AI ID)/netlify/functions"
+
+# The Gemini SDK used by the analyze function requires Node 22 or newer.
+[build.environment]
+  NODE_VERSION = "24"

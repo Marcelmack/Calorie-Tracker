@@ -68,9 +68,9 @@
   </div>
 
   <div class="tabs">
-    <button class="tab active" onclick="switchTab('food', this)">Food</button>
-    <button class="tab" onclick="switchTab('workout', this)">Lifts</button>
-    <button class="tab" onclick="switchTab('body', this)">Body & Goals</button>
+    <button type="button" class="tab active" onclick="switchTab('food', this)">Food</button>
+    <button type="button" class="tab" onclick="switchTab('workout', this)">Lifts</button>
+    <button type="button" class="tab" onclick="switchTab('body', this)">Body & Goals</button>
   </div>
 
   <!-- FOOD TAB -->
@@ -90,8 +90,8 @@
       <input type="number" id="foodFat" class="left" placeholder="Fats (g)" inputmode="numeric" />
     </div>
     <div class="row">
-      <button class="primary" onclick="addFood()">+ Add Food</button>
-      <button class="secondary" style="margin-top:10px;" onclick="saveFavorite()">★ Save as Favorite</button>
+      <button type="button" class="primary" onclick="addFood()">+ Add Food</button>
+      <button type="button" class="secondary" style="margin-top:10px;" onclick="saveFavorite()">★ Save as Favorite</button>
     </div>
 
     <div id="favSection" class="hidden">
@@ -110,7 +110,7 @@
       <input type="number" id="exWeight" class="left" placeholder="Weight (kg)" step="0.5" inputmode="decimal" />
       <input type="text" id="exSetsReps" class="left" placeholder="Sets x Reps (e.g., 3x8)" />
     </div>
-    <button class="primary" onclick="addLift()">+ Log Lift</button>
+    <button type="button" class="primary" onclick="addLift()">+ Log Lift</button>
     <div id="liftList" style="margin-top:12px;"></div>
   </div>
 
@@ -137,7 +137,7 @@
         <input type="number" id="bodyWaist" class="left" placeholder="84.0" step="0.5" inputmode="decimal" />
       </div>
     </div>
-    <button class="primary" onclick="saveBodyMetrics()">Save Body Metrics</button>
+    <button type="button" class="primary" onclick="saveBodyMetrics()">Save Body Metrics</button>
 
     <hr style="border-color:#334155; margin:16px 0;" />
     <label style="font-size:0.85rem; color:var(--muted);">Daily Targets (kcal / P / C / F)</label>
@@ -149,14 +149,16 @@
       <input type="number" id="goalCarbInput" class="left" placeholder="Carbs (220g)" inputmode="numeric" />
       <input type="number" id="goalFatInput" class="left" placeholder="Fats (70g)" inputmode="numeric" />
     </div>
-    <button class="primary" style="background:var(--accent);" onclick="saveGoals()">Update Goals</button>
-    <button class="export-btn" onclick="exportCSV()">Share / Save CSV Backup</button>
+    <button type="button" class="primary" style="background:var(--accent);" onclick="saveGoals()">Update Goals</button>
+    <button type="button" class="export-btn" onclick="exportCSV()">Share / Save CSV Backup</button>
   </div>
 
   <script>
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js');
+    }
 
-    let db = JSON.parse(localStorage.getItem('recompDB')) || {
+    var db = JSON.parse(localStorage.getItem('recompDB')) || {
       goals: { cal: 2200, pro: 160, carb: 220, fat: 70 },
       favorites: [],
       days: {}
@@ -165,12 +167,12 @@
     if (!db.goals.carb) db.goals.carb = 220;
     if (!db.goals.fat) db.goals.fat = 70;
 
-    const datePicker = document.getElementById('datePicker');
+    var datePicker = document.getElementById('datePicker');
     datePicker.value = new Date().toLocaleDateString('en-CA');
     datePicker.addEventListener('change', render);
 
     function getDay() {
-      const d = datePicker.value;
+      var d = datePicker.value;
       if (!db.days[d]) db.days[d] = { foods: [], lifts: [], weight: '', waist: '' };
       return db.days[d];
     }
@@ -181,20 +183,22 @@
     }
 
     function switchTab(name, btn) {
-      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-      btn.classList.add('active');
-      ['foodTab', 'workoutTab', 'bodyTab'].forEach(id => document.getElementById(id).classList.add('hidden'));
+      document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
+    btn.classList.add('active');
+['foodTab', 'workoutTab', 'bodyTab'].forEach(function(id) {
+document.getElementById(id).classList.add('hidden');
+});
 document.getElementById(name + 'Tab').classList.remove('hidden');
 }
 function compressImage(file) {
-return new Promise((resolve) => {
-const reader = new FileReader();
-reader.onload = (e) => {
-const img = new Image();
-img.onload = () => {
-const canvas = document.createElement('canvas');
-const maxDim = 800;
-const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+return new Promise(function(resolve) {
+var reader = new FileReader();
+reader.onload = function(e) {
+var img = new Image();
+img.onload = function() {
+var canvas = document.createElement('canvas');
+var maxDim = 800;
+var scale = Math.min(1, maxDim / Math.max(img.width, img.height));
 canvas.width = img.width * scale;
 canvas.height = img.height * scale;
 canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
@@ -206,20 +210,20 @@ reader.readAsDataURL(file);
 });
 }
 async function handlePhoto(event) {
-const file = event.target.files[0];
+var file = event.target.files[0];
 if (!file) return;
-const status = document.getElementById('scanStatus');
-const hint = document.getElementById('aiHint').value.trim();
+var status = document.getElementById('scanStatus');
+var hint = document.getElementById('aiHint').value.trim();
 status.textContent = 'Analyzing meal photo with AI...';
 status.classList.remove('hidden');
 try {
-const imageBase64 = await compressImage(file);
-const res = await fetch('/.netlify/functions/analyze', {
+var imageBase64 = await compressImage(file);
+var res = await fetch('/.netlify/functions/analyze', {
 method: 'POST',
 headers: { 'Content-Type': 'application/json' },
-body: JSON.stringify({ imageBase64, hint })
+body: JSON.stringify({ imageBase64: imageBase64, hint: hint })
 });
-const data = await res.json();
+var data = await res.json();
 if (data.error) throw new Error(data.error);
 document.getElementById('foodName').value = data.name || 'Scanned Meal';
 document.getElementById('foodCal').value = Math.round(data.calories || 0);
@@ -243,28 +247,34 @@ fat: Number(document.getElementById('foodFat').value) || 0
 };
 }
 function clearFoodInputs() {
-['foodName', 'foodCal', 'foodPro', 'foodCarb', 'foodFat', 'aiHint'].forEach(id => {
+['foodName', 'foodCal', 'foodPro', 'foodCarb', 'foodFat', 'aiHint'].forEach(function(id) {
 document.getElementById(id).value = '';
 });
 document.getElementById('scanStatus').classList.add('hidden');
 }
 function addFood() {
-const item = readFoodInputs();
+var item = readFoodInputs();
 if (!item.name) return;
 getDay().foods.push(item);
 clearFoodInputs();
 save();
 }
 function saveFavorite() {
-const item = readFoodInputs();
+var item = readFoodInputs();
 if (!item.name) return;
 db.favorites.push(item);
 save();
 }
 function logFavorite(idx) {
-const fav = db.favorites[idx];
+var fav = db.favorites[idx];
 if (!fav) return;
-getDay().foods.push({ ...fav });
+getDay().foods.push({
+name: fav.name,
+cal: fav.cal,
+pro: fav.pro,
+carb: fav.carb,
+fat: fav.fat
+});
 save();
 }
 function delFavorite(e, idx) {
@@ -273,11 +283,11 @@ db.favorites.splice(idx, 1);
 save();
 }
 function addLift() {
-const name = document.getElementById('exName').value.trim();
-const weight = document.getElementById('exWeight').value;
-const setsReps = document.getElementById('exSetsReps').value.trim();
+var name = document.getElementById('exName').value.trim();
+var weight = document.getElementById('exWeight').value;
+var setsReps = document.getElementById('exSetsReps').value.trim();
 if (!name) return;
-getDay().lifts.push({ name, weight, setsReps });
+getDay().lifts.push({ name: name, weight: weight, setsReps: setsReps });
 document.getElementById('exName').value = '';
 document.getElementById('exWeight').value = '';
 document.getElementById('exSetsReps').value = '';
@@ -300,67 +310,68 @@ getDay()[type].splice(idx, 1);
 save();
 }
 function getSevenDayAvg() {
-const selected = new Date(datePicker.value + 'T12:00:00');
-const weights = [];
-for (let i = 0; i < 7; i++) {
-const d = new Date(selected);
+var selected = new Date(datePicker.value + 'T12:00:00');
+var weights = [];
+for (var i = 0; i < 7; i++) {
+var d = new Date(selected);
 d.setDate(selected.getDate() - i);
-const key = d.toLocaleDateString('en-CA');
-const w = parseFloat(db.days[key]?.weight);
+var key = d.toLocaleDateString('en-CA');
+var w = parseFloat(db.days[key] && db.days[key].weight);
 if (!isNaN(w) && w > 0) weights.push(w);
 }
 if (!weights.length) return '-- kg';
-const avg = weights.reduce((a, b) => a + b, 0) / weights.length;
-return ${avg.toFixed(1)} kg;
+var avg = weights.reduce(function(a, b) { return a + b; }, 0) / weights.length;
+return avg.toFixed(1) + ' kg';
 }
 function render() {
-const day = getDay();
-const totCal = day.foods.reduce((s, f) => s + (f.cal || 0), 0);
-const totPro = day.foods.reduce((s, f) => s + (f.pro || 0), 0);
-const totCarb = day.foods.reduce((s, f) => s + (f.carb || 0), 0);
-const totFat = day.foods.reduce((s, f) => s + (f.fat || 0), 0);
-document.getElementById('calSummary').textContent = ${totCal} / ${db.goals.cal};
-document.getElementById('proSummary').textContent = ${totPro} / ${db.goals.pro}g;
-document.getElementById('carbSummary').textContent = ${totCarb} / ${db.goals.carb}g;
-document.getElementById('fatSummary').textContent = ${totFat} / ${db.goals.fat}g;
-const avgStr = getSevenDayAvg();
-document.getElementById('avgWeightDisplay').textContent = 7d Avg: ${avgStr};
+var day = getDay();
+var totCal = day.foods.reduce(function(s, f) { return s + (f.cal || 0); }, 0);
+var totPro = day.foods.reduce(function(s, f) { return s + (f.pro || 0); }, 0);
+var totCarb = day.foods.reduce(function(s, f) { return s + (f.carb || 0); }, 0);
+var totFat = day.foods.reduce(function(s, f) { return s + (f.fat || 0); }, 0);
+document.getElementById('calSummary').textContent = totCal + ' / ' + db.goals.cal;
+document.getElementById('proSummary').textContent = totPro + ' / ' + db.goals.pro + 'g';
+document.getElementById('carbSummary').textContent = totCarb + ' / ' + db.goals.carb + 'g';
+document.getElementById('fatSummary').textContent = totFat + ' / ' + db.goals.fat + 'g';
+var avgStr = getSevenDayAvg();
+document.getElementById('avgWeightDisplay').textContent = '7d Avg: ' + avgStr;
 document.getElementById('rollingAvgBox').textContent = avgStr;
-document.getElementById('todayWeightBox').textContent = day.weight ? ${day.weight} kg : '-- kg';
+document.getElementById('todayWeightBox').textContent = day.weight ? day.weight + ' kg' : '-- kg';
 document.getElementById('bodyWeight').value = day.weight || '';
 document.getElementById('bodyWaist').value = day.waist || '';
 document.getElementById('goalCalInput').value = db.goals.cal;
 document.getElementById('goalProInput').value = db.goals.pro;
 document.getElementById('goalCarbInput').value = db.goals.carb;
 document.getElementById('goalFatInput').value = db.goals.fat;
-const favSection = document.getElementById('favSection');
+var favSection = document.getElementById('favSection');
 if (db.favorites.length > 0) {
 favSection.classList.remove('hidden');
-document.getElementById('favChips').innerHTML = db.favorites.map((fav, i) =>
-<div class="chip" onclick="logFavorite(${i})">+ ${fav.name} (${fav.cal}) <span class="chip-del" onclick="delFavorite(event,${i})">✕</span></div>
-).join('');
+document.getElementById('favChips').innerHTML = db.favorites.map(function(fav, i) {
+return '+ ' + fav.name + ' (' + fav.cal + ') ✕';
+}).join('');
 } else {
 favSection.classList.add('hidden');
 }
-document.getElementById('foodList').innerHTML = day.foods.map((f, i) =>
-<div class="log-item"><span><strong>${f.name}</strong><br><span style="color:var(--muted);">${f.cal} kcal · ${f.pro}P / ${f.carb || 0}C / ${f.fat || 0}F</span></span><button class="del" onclick="delItem('foods',${i})">✕</button></div>
-).join('');
-document.getElementById('liftList').innerHTML = day.lifts.map((l, i) =>
-<div class="log-item"><span>${l.name}: ${l.weight}kg × ${l.setsReps}</span><button class="del" onclick="delItem('lifts',${i})">✕</button></div>
-).join('');
+document.getElementById('foodList').innerHTML = day.foods.map(function(f, i) {
+return '' + f.name + '
+' + f.cal + ' kcal · ' + f.pro + 'P / ' + (f.carb || 0) + 'C / ' + (f.fat || 0) + 'F✕';
+}).join('');
+document.getElementById('liftList').innerHTML = day.lifts.map(function(l, i) {
+return '' + l.name + ': ' + l.weight + 'kg × ' + l.setsReps + '✕';
+}).join('');
 }
 async function exportCSV() {
-let csv = 'Date,Weight_kg,Waist_cm,Total_Calories,Protein_g,Carbs_g,Fats_g,Lifts\n';
-Object.keys(db.days).sort().forEach(d => {
-const day = db.days[d];
-const c = day.foods.reduce((s, f) => s + (f.cal || 0), 0);
-const p = day.foods.reduce((s, f) => s + (f.pro || 0), 0);
-const cb = day.foods.reduce((s, f) => s + (f.carb || 0), 0);
-const ft = day.foods.reduce((s, f) => s + (f.fat || 0), 0);
-const l = day.lifts.map(x => ${x.name} ${x.weight}kg ${x.setsReps}).join(' | ');
-csv += ${d},${day.weight || ''},${day.waist || ''},${c},${p},${cb},${ft},"${l}"\n;
+var csv = 'Date,Weight_kg,Waist_cm,Total_Calories,Protein_g,Carbs_g,Fats_g,Lifts\n';
+Object.keys(db.days).sort().forEach(function(d) {
+var day = db.days[d];
+var c = day.foods.reduce(function(s, f) { return s + (f.cal || 0); }, 0);
+var p = day.foods.reduce(function(s, f) { return s + (f.pro || 0); }, 0);
+var cb = day.foods.reduce(function(s, f) { return s + (f.carb || 0); }, 0);
+var ft = day.foods.reduce(function(s, f) { return s + (f.fat || 0); }, 0);
+var l = day.lifts.map(function(x) { return x.name + ' ' + x.weight + 'kg ' + x.setsReps; }).join(' | ');
+csv += d + ',' + (day.weight || '') + ',' + (day.waist || '') + ',' + c + ',' + p + ',' + cb + ',' + ft + ',"' + l + '"\n';
 });
-const file = new File([csv], 'recomp-backup.csv', { type: 'text/csv' });
+var file = new File([csv], 'recomp-backup.csv', { type: 'text/csv' });
 if (navigator.canShare && navigator.canShare({ files: [file] })) {
 await navigator.share({ files: [file], title: 'Recomp Tracker Backup' });
 } else {

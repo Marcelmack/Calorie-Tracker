@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Recomp" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="https://flaticon.com" />
+  <title>Recomp Tracker</title>
+  <style>
+    :root { --bg: #0f172a; --card: #1e293b; --accent: #38bdf8; --green: #4ade80; --amber: #fbbf24; --text: #f8fafc; --muted: #94a3b8; }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 40px); }
+    h1 { font-size: 1.4rem; margin: 8px 0 8px; }
+    .date-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; color: var(--muted); font-size: 0.85rem; }
+    .card { background: var(--card); border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .stat-box { background: #0f172a; padding: 9px; border-radius: 10px; text-align: center; }
+    .stat-val { font-size: 1.15rem; font-weight: 700; color: var(--accent); }
+    .stat-lbl { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+    .tab { flex: 1; padding: 10px; border: none; border-radius: 10px; background: var(--card); color: var(--muted); font-weight: 600; font-size: 0.9rem; }
+    .tab.active { background: var(--accent); color: #0f172a; }
+    input, button.primary, button.secondary, label.scan-btn { width: 100%; padding: 10px; margin-top: 8px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: var(--text); font-size: 0.95rem; display: block; text-align: center; }
+    label.scan-btn { background: #1e3a5f; border: 1px dashed var(--accent); color: var(--accent); font-weight: 600; cursor: pointer; margin-top: 8px; margin-bottom: 4px; }
+    input.left { text-align: left; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+    button.primary { background: var(--green); color: #0f172a; border: none; font-weight: 700; margin-top: 10px; }
+    button.secondary { background: #334155; color: var(--text); border: none; font-weight: 600; margin-top: 8px; font-size: 0.85rem; }
+    .log-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #334155; font-size: 0.85rem; }
+    .del { color: #f87171; background: none; border: none; font-weight: bold; font-size: 1rem; padding: 4px 8px; }
+    .hidden { display: none; }
+    .export-btn { background: transparent; border: 1px solid var(--muted); color: var(--muted); padding: 10px; border-radius: 10px; width: 100%; margin-top: 12px; font-size: 0.9rem; }
+    #scanStatus { font-size: 0.82rem; color: var(--accent); text-align: center; margin: 6px 0; }
+    .fav-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .chip { background: #0f172a; border: 1px solid #334155; color: var(--text); padding: 6px 10px; border-radius: 20px; font-size: 0.8rem; display: inline-flex; align-items: center; gap: 6px; }
+    .chip-del { color: #f87171; font-weight: bold; margin-left: 2px; }
+    .section-title { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 14px; margin-bottom: 4px; }
+  </style>
+</head>
+<body>
+  <h1>Recomp Tracker</h1>
+  <div class="date-bar">
+    <input type="date" id="datePicker" style="width:auto; margin:0; padding:6px 10px;" />
+    <span id="avgWeightDisplay">7d Avg: -- kg</span>
+  </div>
+
+  <div class="card stats">
+    <div class="stat-box">
+      <div class="stat-val" id="calSummary">0 / 2200</div>
+      <div class="stat-lbl">Calories (kcal)</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-val" id="proSummary">0 / 160g</div>
+      <div class="stat-lbl">Protein (g)</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-val" id="carbSummary" style="color:var(--amber);">0 / 220g</div>
+      <div class="stat-lbl">Carbs (g)</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-val" id="fatSummary" style="color:#c084fc;">0 / 70g</div>
+      <div class="stat-lbl">Fats (g)</div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('food', this)">Food</button>
+    <button class="tab" onclick="switchTab('workout', this)">Lifts</button>
+    <button class="tab" onclick="switchTab('body', this)">Body & Goals</button>
+  </div>
+
+  <!-- FOOD TAB -->
+  <div id="foodTab" class="card">
+    <input type="text" id="aiHint" class="left" style="margin-top:0;" placeholder="Optional AI hint (e.g., 200g chicken, 1 cup rice)" />
+    <label class="scan-btn">
+      📷 Scan Meal Photo with AI
+      <input type="file" id="mealPhoto" accept="image/*" style="display:none;" onchange="handlePhoto(event)" />
+    </label>
+    <div id="scanStatus" class="hidden">Analyzing meal...</div>
+
+    <input type="text" id="foodName" class="left" placeholder="Meal / Food name" />
+    <input type="number" id="foodCal" class="left" placeholder="Calories (kcal)" inputmode="numeric" />
+    <div class="row-3">
+      <input type="number" id="foodPro" class="left" placeholder="Protein (g)" inputmode="numeric" />
+      <input type="number" id="foodCarb" class="left" placeholder="Carbs (g)" inputmode="numeric" />
+      <input type="number" id="foodFat" class="left" placeholder="Fats (g)" inputmode="numeric" />
+    </div>
+    <div class="row">
+      <button class="primary" onclick="addFood()">+ Add Food</button>
+      <button class="secondary" style="margin-top:10px;" onclick="saveFavorite()">★ Save as Favorite</button>
+    </div>
+
+    <div id="favSection" class="hidden">
+      <div class="section-title">Quick-Tap Favorites</div>
+      <div id="favChips" class="fav-chips"></div>
+    </div>
+
+    <div class="section-title">Today's Food Log</div>
+    <div id="foodList"></div>
+  </div>
+
+  <!-- WORKOUT TAB -->
+  <div id="workoutTab" class="card hidden">
+    <input type="text" id="exName" class="left" style="margin-top:0;" placeholder="Exercise (e.g., Bench Press)" />
+    <div class="row">
+      <input type="number" id="exWeight" class="left" placeholder="Weight (kg)" step="0.5" inputmode="decimal" />
+      <input type="text" id="exSetsReps" class="left" placeholder="Sets x Reps (e.g., 3x8)" />
+    </div>
+    <button class="primary" onclick="addLift()">+ Log Lift</button>
+    <div id="liftList" style="margin-top:12px;"></div>
+  </div>
+
+  <!-- BODY & GOALS TAB -->
+  <div id="bodyTab" class="card hidden">
+    <div class="stats" style="margin-bottom:10px;">
+      <div class="stat-box">
+        <div class="stat-val" id="todayWeightBox">-- kg</div>
+        <div class="stat-lbl">Selected Day Weight</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" id="rollingAvgBox" style="color:var(--green);">-- kg</div>
+        <div class="stat-lbl">7-Day Rolling Avg</div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label style="font-size:0.8rem; color:var(--muted);">Morning Weight (kg)</label>
+        <input type="number" id="bodyWeight" class="left" placeholder="78.5" step="0.1" inputmode="decimal" />
+      </div>
+      <div>
+        <label style="font-size:0.8rem; color:var(--muted);">Waist (cm)</label>
+        <input type="number" id="bodyWaist" class="left" placeholder="84.0" step="0.5" inputmode="decimal" />
+      </div>
+    </div>
+    <button class="primary" onclick="saveBodyMetrics()">Save Body Metrics</button>
+
+    <hr style="border-color:#334155; margin:16px 0;" />
+    <label style="font-size:0.85rem; color:var(--muted);">Daily Targets (kcal / P / C / F)</label>
+    <div class="row">
+      <input type="number" id="goalCalInput" class="left" placeholder="Calories (2200)" inputmode="numeric" />
+      <input type="number" id="goalProInput" class="left" placeholder="Protein (160g)" inputmode="numeric" />
+    </div>
+    <div class="row">
+      <input type="number" id="goalCarbInput" class="left" placeholder="Carbs (220g)" inputmode="numeric" />
+      <input type="number" id="goalFatInput" class="left" placeholder="Fats (70g)" inputmode="numeric" />
+    </div>
+    <button class="primary" style="background:var(--accent);" onclick="saveGoals()">Update Goals</button>
+    <button class="export-btn" onclick="exportCSV()">Share / Save CSV Backup</button>
+  </div>
+
+  <script>
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
+
+    let db = JSON.parse(localStorage.getItem('recompDB')) || {
+      goals: { cal: 2200, pro: 160, carb: 220, fat: 70 },
+      favorites: [],
+      days: {}
+    };
+    if (!db.favorites) db.favorites = [];
+    if (!db.goals.carb) db.goals.carb = 220;
+    if (!db.goals.fat) db.goals.fat = 70;
+
+    const datePicker = document.getElementById('datePicker');
+    datePicker.value = new Date().toLocaleDateString('en-CA');
+    datePicker.addEventListener('change', render);
+
+    function getDay() {
+      const d = datePicker.value;
+      if (!db.days[d]) db.days[d] = { foods: [], lifts: [], weight: '', waist: '' };
+      return db.days[d];
+    }
+
+    function save() {
+      localStorage.setItem('recompDB', JSON.stringify(db));
+      render();
+    }
+
+    function switchTab(name, btn) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+      ['foodTab', 'workoutTab', 'bodyTab'].forEach(id => document.getElementById(id).classList.add('hidden'));
+document.getElementById(name + 'Tab').classList.remove('hidden');
+}
+function compressImage(file) {
+return new Promise((resolve) => {
+const reader = new FileReader();
+reader.onload = (e) => {
+const img = new Image();
+img.onload = () => {
+const canvas = document.createElement('canvas');
+const maxDim = 800;
+const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+canvas.width = img.width * scale;
+canvas.height = img.height * scale;
+canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+resolve(canvas.toDataURL('image/jpeg', 0.7).split(',')[1]);
+};
+img.src = e.target.result;
+};
+reader.readAsDataURL(file);
+});
+}
+async function handlePhoto(event) {
+const file = event.target.files[0];
+if (!file) return;
+const status = document.getElementById('scanStatus');
+const hint = document.getElementById('aiHint').value.trim();
+status.textContent = 'Analyzing meal photo with AI...';
+status.classList.remove('hidden');
+try {
+const imageBase64 = await compressImage(file);
+const res = await fetch('/.netlify/functions/analyze', {
+method: 'POST',
+headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify({ imageBase64, hint })
+});
+const data = await res.json();
+if (data.error) throw new Error(data.error);
+document.getElementById('foodName').value = data.name || 'Scanned Meal';
+document.getElementById('foodCal').value = Math.round(data.calories || 0);
+document.getElementById('foodPro').value = Math.round(data.protein || 0);
+document.getElementById('foodCarb').value = Math.round(data.carbs || 0);
+document.getElementById('foodFat').value = Math.round(data.fat || 0);
+status.textContent = 'Review estimates below and tap + Add Food';
+} catch (err) {
+status.textContent = 'Scan failed: ' + err.message;
+} finally {
+event.target.value = '';
+}
+}
+function readFoodInputs() {
+return {
+name: document.getElementById('foodName').value.trim(),
+cal: Number(document.getElementById('foodCal').value) || 0,
+pro: Number(document.getElementById('foodPro').value) || 0,
+carb: Number(document.getElementById('foodCarb').value) || 0,
+fat: Number(document.getElementById('foodFat').value) || 0
+};
+}
+function clearFoodInputs() {
+['foodName', 'foodCal', 'foodPro', 'foodCarb', 'foodFat', 'aiHint'].forEach(id => {
+document.getElementById(id).value = '';
+});
+document.getElementById('scanStatus').classList.add('hidden');
+}
+function addFood() {
+const item = readFoodInputs();
+if (!item.name) return;
+getDay().foods.push(item);
+clearFoodInputs();
+save();
+}
+function saveFavorite() {
+const item = readFoodInputs();
+if (!item.name) return;
+db.favorites.push(item);
+save();
+}
+function logFavorite(idx) {
+const fav = db.favorites[idx];
+if (!fav) return;
+getDay().foods.push({ ...fav });
+save();
+}
+function delFavorite(e, idx) {
+e.stopPropagation();
+db.favorites.splice(idx, 1);
+save();
+}
+function addLift() {
+const name = document.getElementById('exName').value.trim();
+const weight = document.getElementById('exWeight').value;
+const setsReps = document.getElementById('exSetsReps').value.trim();
+if (!name) return;
+getDay().lifts.push({ name, weight, setsReps });
+document.getElementById('exName').value = '';
+document.getElementById('exWeight').value = '';
+document.getElementById('exSetsReps').value = '';
+save();
+}
+function saveBodyMetrics() {
+getDay().weight = document.getElementById('bodyWeight').value;
+getDay().waist = document.getElementById('bodyWaist').value;
+save();
+}
+function saveGoals() {
+db.goals.cal = Number(document.getElementById('goalCalInput').value) || 2200;
+db.goals.pro = Number(document.getElementById('goalProInput').value) || 160;
+db.goals.carb = Number(document.getElementById('goalCarbInput').value) || 220;
+db.goals.fat = Number(document.getElementById('goalFatInput').value) || 70;
+save();
+}
+function delItem(type, idx) {
+getDay()[type].splice(idx, 1);
+save();
+}
+function getSevenDayAvg() {
+const selected = new Date(datePicker.value + 'T12:00:00');
+const weights = [];
+for (let i = 0; i < 7; i++) {
+const d = new Date(selected);
+d.setDate(selected.getDate() - i);
+const key = d.toLocaleDateString('en-CA');
+const w = parseFloat(db.days[key]?.weight);
+if (!isNaN(w) && w > 0) weights.push(w);
+}
+if (!weights.length) return '-- kg';
+const avg = weights.reduce((a, b) => a + b, 0) / weights.length;
+return ${avg.toFixed(1)} kg;
+}
+function render() {
+const day = getDay();
+const totCal = day.foods.reduce((s, f) => s + (f.cal || 0), 0);
+const totPro = day.foods.reduce((s, f) => s + (f.pro || 0), 0);
+const totCarb = day.foods.reduce((s, f) => s + (f.carb || 0), 0);
+const totFat = day.foods.reduce((s, f) => s + (f.fat || 0), 0);
+document.getElementById('calSummary').textContent = ${totCal} / ${db.goals.cal};
+document.getElementById('proSummary').textContent = ${totPro} / ${db.goals.pro}g;
+document.getElementById('carbSummary').textContent = ${totCarb} / ${db.goals.carb}g;
+document.getElementById('fatSummary').textContent = ${totFat} / ${db.goals.fat}g;
+const avgStr = getSevenDayAvg();
+document.getElementById('avgWeightDisplay').textContent = 7d Avg: ${avgStr};
+document.getElementById('rollingAvgBox').textContent = avgStr;
+document.getElementById('todayWeightBox').textContent = day.weight ? ${day.weight} kg : '-- kg';
+document.getElementById('bodyWeight').value = day.weight || '';
+document.getElementById('bodyWaist').value = day.waist || '';
+document.getElementById('goalCalInput').value = db.goals.cal;
+document.getElementById('goalProInput').value = db.goals.pro;
+document.getElementById('goalCarbInput').value = db.goals.carb;
+document.getElementById('goalFatInput').value = db.goals.fat;
+const favSection = document.getElementById('favSection');
+if (db.favorites.length > 0) {
+favSection.classList.remove('hidden');
+document.getElementById('favChips').innerHTML = db.favorites.map((fav, i) =>
+<div class="chip" onclick="logFavorite(${i})">+ ${fav.name} (${fav.cal}) <span class="chip-del" onclick="delFavorite(event,${i})">✕</span></div>
+).join('');
+} else {
+favSection.classList.add('hidden');
+}
+document.getElementById('foodList').innerHTML = day.foods.map((f, i) =>
+<div class="log-item"><span><strong>${f.name}</strong><br><span style="color:var(--muted);">${f.cal} kcal · ${f.pro}P / ${f.carb || 0}C / ${f.fat || 0}F</span></span><button class="del" onclick="delItem('foods',${i})">✕</button></div>
+).join('');
+document.getElementById('liftList').innerHTML = day.lifts.map((l, i) =>
+<div class="log-item"><span>${l.name}: ${l.weight}kg × ${l.setsReps}</span><button class="del" onclick="delItem('lifts',${i})">✕</button></div>
+).join('');
+}
+async function exportCSV() {
+let csv = 'Date,Weight_kg,Waist_cm,Total_Calories,Protein_g,Carbs_g,Fats_g,Lifts\n';
+Object.keys(db.days).sort().forEach(d => {
+const day = db.days[d];
+const c = day.foods.reduce((s, f) => s + (f.cal || 0), 0);
+const p = day.foods.reduce((s, f) => s + (f.pro || 0), 0);
+const cb = day.foods.reduce((s, f) => s + (f.carb || 0), 0);
+const ft = day.foods.reduce((s, f) => s + (f.fat || 0), 0);
+const l = day.lifts.map(x => ${x.name} ${x.weight}kg ${x.setsReps}).join(' | ');
+csv += ${d},${day.weight || ''},${day.waist || ''},${c},${p},${cb},${ft},"${l}"\n;
+});
+const file = new File([csv], 'recomp-backup.csv', { type: 'text/csv' });
+if (navigator.canShare && navigator.canShare({ files: [file] })) {
+await navigator.share({ files: [file], title: 'Recomp Tracker Backup' });
+} else {
+await navigator.clipboard.writeText(csv);
+alert('CSV data copied to your clipboard!');
+}
+}
+render();
